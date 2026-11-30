@@ -31,25 +31,22 @@ DEFAULT_CLUSTER = 131072
 CHUNK = 1 << 24                       # 16 MiB read granularity
 SEAM_THRESHOLD = 0.85
 PROBE_ROWS = 3                        # MCU rows decoded per candidate test
-MAX_FRAGS = 64                        # a file cannot have more fragments than
-                                      # clusters; 22 seen on real media
+MAX_FRAGS = 64                        # most seen on real media: 41 (31 in a
+                                      # photo that completed); never fired
 MAX_CANDS = 5000                      # candidates tested per fragment before
-                                      # giving up.  Measured over 45 real
-                                      # continuations the gap to the next
-                                      # fragment was median 2 clusters, max
-                                      # 576 (~166 clean candidates), so this is
-                                      # ~30x the worst case -- while cutting a
-                                      # doomed exhaustive scan from ~89 min to
-                                      # ~9 min.
-TIME_BUDGET = 3600                    # seconds per photo, 0 = unlimited.  Only
-                                      # a backstop: MAX_CANDS already bounds a
-                                      # doomed search to ~9 min, so whatever
-                                      # runs long here is usually legitimate
-                                      # heavy fragmentation that we want to
-                                      # finish.  The slowest real recovery
-                                      # measured was 1266 s (22 fragments,
-                                      # 17 MB) -- 1800 left only 30% headroom,
-                                      # so this gives ~2.8x.
+                                      # giving up.  Over 1,437 real
+                                      # continuations the gap was median 2
+                                      # clusters, p99 15,496, max 41,210;
+                                      # ~29% of clusters are candidates, so
+                                      # 5000 reaches ~p99 (11 lay beyond it).
+                                      # ~12,000 covers the worst seen, at ~2.4x
+                                      # the time spent on unfinishable photos.
+TIME_BUDGET = 3600                    # seconds per photo, 0 = unlimited.
+                                      # Checked between fragments only, so a
+                                      # photo can overrun it (slowest completed:
+                                      # 4,565 s).  p99 of completed photos was
+                                      # 2,146 s; 22 of 2,624 stopped here, all
+                                      # heavily fragmented.
 
 
 # ---------------------------------------------------------------- exFAT

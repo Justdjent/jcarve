@@ -196,7 +196,7 @@ loop, so a photo's cost grows quadratically in its fragment count:
 | 1 | ~98 s |
 | 3 | 230 s (measured) |
 | 10 | ~9 min |
-| 24 (`max_frags`) | ~20 min |
+| 24 | ~20 min |
 
 Underlying rates, on the real Sony carve: `validate` 0.6 MB/s (10.4 kMCU/s) —
 the bottleneck; `destuff` 378 MB/s; `scan_end` 13.8 MB/s of bytes examined.
@@ -245,13 +245,14 @@ is embarrassingly parallel.
 ### Search limits
 
 Three guards bound a photo that cannot be finished, each reporting which one
-fired so a truncated result says how to fix it:
+fired so a truncated result says how to fix it. Figures below are from one full
+run on real media: 2,624 full-size photos, 1,437 fragment continuations found.
 
-| flag | default | why |
+| flag | default | measured |
 |---|---|---|
-| `--max-cands` | 5000 | Candidates tested per fragment. Over 45 real continuations the gap to the next fragment was median 2 clusters, max 576 (~166 clean candidates), so this is ~30x the worst case — while cutting a doomed exhaustive scan from ~89 min to ~9 min. **This is the load-bearing one.** |
-| `--max-frags` | 64 | A 17 MB photo spans ~68 clusters and so cannot exceed that many fragments; 22 was seen on real media, and the old cap of 24 was uncomfortably close. |
-| `--budget` | 3600 s | Backstop only. The slowest *legitimate* recovery measured was 1266 s (22 fragments, 17 MB), so this leaves ~2.8x. |
+| `--max-cands` | 5000 | Candidates tested per fragment. The gap to the next fragment was median 2 clusters, p99 15,496, max 41,210. Only ~29% of clusters are candidates, so 5000 reaches ~17,400 clusters (2.3 GB at 128 KiB) — about **p99**: 11 of the 1,437 real continuations lay beyond it. Of the 122 photos left incomplete, 100 stopped here. Covering the worst case seen needs ~12,000, at roughly 2.4x the time spent on each photo that cannot be finished. **This is the load-bearing one.** |
+| `--max-frags` | 64 | A 17 MB photo spans ~130 clusters. The most fragments seen was 41, and 31 in a photo that completed; the cap never fired. |
+| `--budget` | 3600 s | Per photo. p99 of completed photos was 2,146 s, but heavily fragmented ones run longer: 22 incomplete photos stopped here, at a median of 9 fragments. It is checked between fragments, not mid-search, so a photo can overrun it — the slowest *completed* photo took 4,565 s. |
 
 Partial work is always kept and written out; the budget never discards what it
 has already reassembled.
@@ -296,3 +297,7 @@ content-based seam test is load-bearing rather than a refinement.
   otherwise.
 - `index` is I/O-bound — one pass at your drive's sequential read speed; the
   CPU ceiling is 408 MiB/s. `recover` works from the cached index.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
