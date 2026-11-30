@@ -1,0 +1,45 @@
+# Publishes to PyPI when a GitHub release is published.
+#
+# Uses PyPI trusted publishing (OIDC), so no API token is stored anywhere.
+# One-time setup on pypi.org: Account -> Publishing -> add a pending publisher
+#   project: jcarve   owner: Justdjent   repo: jcarve
+#   workflow: publish.yml   environment: pypi
+
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag must match jcarve.__version__
+        run: |
+          v=$(python -c "import re; print(re.search(r\"__version__ = '([^']+)'\", open('jcarve/__init__.py').read())[1])")
+          test "${GITHUB_REF_NAME}" = "v$v" || { echo "tag ${GITHUB_REF_NAME} != v$v"; exit 1; }
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

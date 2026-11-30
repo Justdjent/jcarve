@@ -1,9 +1,10 @@
 """
 jcarve — Streamlit front end for fragmented-JPEG recovery.
 
-Run with:  streamlit run app.py
+Run with:  jcarve-ui            (installed)
+           streamlit run jcarve/app.py   (source checkout)
 
-Long jobs run as subprocesses of carve.py and report progress through a JSON
+Long jobs run as `python -m jcarve` subprocesses and report progress through a JSON
 file, so the scan survives UI reruns and you can close and reopen the browser.
 """
 import datetime, io, json, os, re, signal, subprocess, sys, time
@@ -12,14 +13,18 @@ from pathlib import Path
 import numpy as np
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).parent))
-import geom
-import carve            # for default_jobs() only; long jobs stay subprocesses
+# Streamlit runs this file as a script, not as part of the package, so relative
+# imports are unavailable.  An installed jcarve imports directly; a source
+# checkout needs the repo root -- the package's parent -- on the path.
+PKG_PARENT = str(Path(__file__).resolve().parent.parent)
+try:
+    from jcarve import carve, geom   # carve: default_jobs() only; jobs stay subprocesses
+except ImportError:
+    sys.path.insert(0, PKG_PARENT)
+    from jcarve import carve, geom
 from PIL import Image, ImageFile
 
 ImageFile.LOAD_TRUNCATED_IMAGES = True
-HERE = Path(__file__).parent
-CARVE = str(HERE / 'carve.py')
 JOB_LOG = '/tmp/jcarve_%s.log'
 
 st.set_page_config(page_title='jcarve — fragmented JPEG recovery',
@@ -28,7 +33,16 @@ st.set_page_config(page_title='jcarve — fragmented JPEG recovery',
 # ---------------------------------------------------------------- helpers
 
 def sh(*args):
-    return [sys.executable, CARVE, *[str(a) for a in args]]
+    return [sys.executable, '-m', 'jcarve', *[str(a) for a in args]]
+
+
+def job_env():
+    """Environment for a job subprocess: lets `-m jcarve` resolve from a
+    source checkout as well as from an install."""
+    env = dict(os.environ)
+    env['PYTHONPATH'] = os.pathsep.join(
+        p for p in (PKG_PARENT, env.get('PYTHONPATH')) if p)
+    return env
 
 
 def launch(cmd, key):
@@ -44,7 +58,7 @@ def launch(cmd, key):
     log = open(JOB_LOG % key, 'wb')
     try:
         st.session_state[key] = subprocess.Popen(
-            cmd, stdout=log, stderr=subprocess.STDOUT)
+            cmd, stdout=log, stderr=subprocess.STDOUT, env=job_env())
     finally:
         log.close()          # the child holds its own dup of the descriptor
 

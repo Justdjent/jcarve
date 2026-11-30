@@ -14,3 +14,8 @@ manifest.json
 
 # local working notes
 CLAUDE.md
+
+# build output
+build/
+dist/
+*.egg-info/

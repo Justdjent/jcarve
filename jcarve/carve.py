@@ -15,16 +15,18 @@ against the MCUs vertically above them, which came from known-good data.
 Only the genuine continuation lines up (measured: true >=0.96, wrong <=0.73).
 
 Usage:
-    python3 carve.py index   IMAGE [--from YYYY-MM-DD] [--to YYYY-MM-DD]
-    python3 carve.py list    IMAGE
-    python3 carve.py recover IMAGE OUTDIR [--id N] [--limit N] [--jobs N]
+    jcarve detect  IMAGE
+    jcarve index   IMAGE [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+    jcarve list    IMAGE
+    jcarve recover IMAGE OUTDIR [--id N] [--limit N] [--jobs N]
+
+From a source checkout, `python -m jcarve` is the same command.
 
 Recovery of each photo is independent, so `recover` fans out across CPUs by
 default; --jobs 1 forces the serial path.
 """
 import argparse, json, multiprocessing as mp, os, re, signal, struct, subprocess, sys, statistics, time
-import jhuff
-import geom
+from . import geom, jhuff
 
 SECTOR_GUESS = 512
 DEFAULT_CLUSTER = 131072
@@ -615,7 +617,7 @@ def cmd_detect(args):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog='jcarve', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('index'); a.add_argument('image')
     a.add_argument('--cluster', type=int, default=0)

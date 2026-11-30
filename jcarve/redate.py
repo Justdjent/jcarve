@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-redate.py — stamp recovered JPEGs with the date they were taken.
+jcarve-redate — stamp recovered JPEGs with the date they were taken.
 
 Carving writes files whenever the carver happened to finish, so every recovered
 photo carries a modification time from the recovery run rather than from the
@@ -8,12 +8,13 @@ shutter.  That makes the output useless to sort by date, which is usually the
 first thing you want to do with a few thousand recovered pictures.
 
 This reads each file's own EXIF and rewrites the filesystem timestamps to match.
-The pixels are never touched -- with --copy the bytes are copied verbatim and
-only the timestamps differ; with --in-place nothing but the timestamps changes.
+The pixels are never touched -- given a DST folder the bytes are copied
+verbatim and only the timestamps differ; with --in-place nothing but the
+timestamps changes.
 
-    python3 redate.py SRC DST                  # copy, then stamp the copies
-    python3 redate.py SRC --in-place           # stamp where they already are
-    python3 redate.py SRC DST --dry-run        # report, change nothing
+    jcarve-redate SRC DST                  # copy, then stamp the copies
+    jcarve-redate SRC --in-place           # stamp where they already are
+    jcarve-redate SRC DST --dry-run        # report, change nothing
 
 Which timestamp, and why local time
 -----------------------------------
@@ -154,6 +155,7 @@ def set_creation(path, ts):
 
 def main():
     ap = argparse.ArgumentParser(
+        prog='jcarve-redate',
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('src', help='folder of recovered JPEGs')
     ap.add_argument('dst', nargs='?', help='destination folder (omit with --in-place)')
